@@ -4,6 +4,7 @@ import ChromeLink from "./ChromeLink";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
 import { LogoMark, LogoName } from "./Logo";
+import HolidayLights from "./HolidayLights";
 import { PHONE_DISPLAY, PHONE_TEL, SHOW_PHONE, SHOW_TEAM } from "@/lib/site-config";
 import { useStartCenter, type StartCenterSlug } from "@/lib/start-center";
 
@@ -373,6 +374,10 @@ export default function Header({
           <span />
         </button>
       </div>
+      {/* Seasonal light string under the header, homepage only (Ben,
+          2026-12-01). Off while the drawer is open, which it would
+          otherwise hang over. */}
+      {pathname === "/" && !open && <HolidayLights />}
       <div id="mobile-drawer" className={`drawer${open ? " open" : ""}`} data-link-location="drawer">
         <div className="d-inner">
           <nav className="d-nav" aria-label="Mobile">
