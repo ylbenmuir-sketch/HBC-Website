@@ -1,4 +1,7 @@
+"use client";
+
 import type { CSSProperties } from "react";
+import { useHolidaySeason } from "@/lib/holiday";
 
 /**
  * The homepage hero's snowfall (Ben, 2026-12-01: a subtle, calm Christmas
@@ -21,6 +24,9 @@ import type { CSSProperties } from "react";
  *
  * `aria-hidden` and `pointer-events: none` (CSS): it is decoration, never
  * read out and never in the way of a tap.
+ *
+ * Seasonal: renders only while `useHolidaySeason()` (lib/holiday.ts) says so
+ * — Dec 1 through Jan 6, America/Chicago, and HOLIDAY_TOUCH_ENABLED.
  */
 
 type Flake = {
@@ -64,6 +70,7 @@ const FLAKES: Flake[] = [
 ];
 
 export default function HolidaySnow() {
+  if (!useHolidaySeason()) return null;
   return (
     <span className="holiday-snow" aria-hidden="true">
       {FLAKES.map((f, i) => (

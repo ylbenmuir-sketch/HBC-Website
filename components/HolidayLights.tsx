@@ -1,3 +1,7 @@
+"use client";
+
+import { useHolidaySeason } from "@/lib/holiday";
+
 /**
  * A thin string of softly glowing lights along the bottom edge of the site
  * header (Ben, 2026-12-01: a subtle, calm Christmas touch, homepage only).
@@ -13,10 +17,14 @@
  *
  * Decoration only: `aria-hidden`, `pointer-events: none` (CSS), no links,
  * nothing that takes part in layout.
+ *
+ * Seasonal: renders only while `useHolidaySeason()` (lib/holiday.ts) says so
+ * — Dec 1 through Jan 6, America/Chicago, and HOLIDAY_TOUCH_ENABLED.
  */
 const BULBS = 24;
 
 export default function HolidayLights() {
+  if (!useHolidaySeason()) return null;
   return (
     <span className="holiday-lights" aria-hidden="true">
       {Array.from({ length: BULBS }, (_, i) => (

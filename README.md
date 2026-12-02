@@ -1341,6 +1341,23 @@ Also replace when assets exist:
   `lib/locations.ts`, 2026-10-14) — its job is recognition, not decoration, so
   it sits beside "Getting here" rather than in the hero.
 
+## Holiday touch (Dec 1 – Jan 6)
+
+A soft CSS snowfall in the homepage hero (`components/HolidaySnow.tsx`) and a
+thin string of lights under the header on the homepage
+(`components/HolidayLights.tsx`). Both read one date check,
+`isHolidaySeason()` in `lib/holiday.ts`: on from Dec 1 through Jan 6 on
+America/Chicago's calendar, every year, and off the rest of the year. The
+check runs in the visitor's browser (the homepage is prerendered), so the
+effects come and go with the date — no deploy on Jan 7.
+
+- **Turn both off early:** set `HOLIDAY_TOUCH_ENABLED = false` in
+  `lib/holiday.ts` and deploy.
+- **Reduced motion:** no snow at all; the lights stay lit but do not twinkle.
+- Neither one changes content, copy, layout or buttons: both are absolutely
+  positioned, `pointer-events: none`, `aria-hidden`, and animate with
+  `transform`/`opacity` only. Test: `lib/holiday.test.mjs`.
+
 ## The Brain Map imagery
 
 The homepage Brain Map stage (`components/BrainMapStage.tsx`, Scan panel)
