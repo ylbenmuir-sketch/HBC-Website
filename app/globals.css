@@ -2365,6 +2365,10 @@ body[data-bottombar] footer.site {
 /* Step two's "A few optional details help us prepare:" under its heading. */
 .step-two-lead { margin: -8px 0 4px; color: var(--slate); font-size: 15.5px; }
 .form [aria-invalid="true"] { border-color: #9a3b2e; }
+/* A field's own error, directly under it (the email, Ben 2026-12-01): the
+   same red and size as the line above the button. */
+.form .field-error { margin: 6px 0 0; color: #9a3b2e; font-size: 14.5px; line-height: 1.35; }
+.start-page .start-fields .field-error { margin: 0 0 12px; }
 /* The one column. The form card was 1.1fr of a two-column grid (~560px at
    the 1200px wrap) with "What happens next" beside it; that column is gone,
    so the card is centred at a touch more than its old width rather than

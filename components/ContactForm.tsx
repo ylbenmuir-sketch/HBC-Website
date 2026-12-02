@@ -16,13 +16,8 @@ import {
 import { firstName } from "@/lib/first-name";
 import { capitalizeName } from "@/lib/name-case";
 import { FORM_CONSENT_LABEL, FORM_CONSENT_PARTS, FORM_CONSENT_TEXT } from "@/lib/sms-consent";
-import {
-  HEARD_ABOUT_OPTIONS,
-  TIME_OPTIONS,
-  isReferral,
-  isUsPhone,
-  looksLikeEmail,
-} from "@/lib/lead-options";
+import { HEARD_ABOUT_OPTIONS, TIME_OPTIONS, isReferral } from "@/lib/lead-options";
+import { stepOneProblem } from "@/lib/contact-step-one";
 import { postWithFormToken, prefetchFormToken } from "@/lib/form-token-client";
 import { attributionForSubmit } from "@/lib/attribution";
 import { START_FOLLOW, START_OFFER } from "@/lib/start";
@@ -39,7 +34,10 @@ import ScannerText from "./ScannerText";
  *   1. **The request** (Ben, 2026-10-26) — name (first and last in one field;
  *      no example text in it, the phone or the email — Ben, 2026-10-30: a
  *      placeholder at the field's ink read as pre-filled), a phone OR an email
- *      (either one; the phone in any common US format), the center
+ *      (either one; the phone in any common US format — the email right
+ *      after it, labeled "Email (optional, so we can send details)" since
+ *      2026-12-01, and a typed one that does not look like an address is
+ *      refused under the field itself: lib/contact-step-one.ts), the center
  *      (Nashville · Murfreesboro · Not sure, nothing preselected). "Who
  *      referred you?" left step one on 2026-11-12 (Ben): step two asks it
  *      when a referral is picked, and it was 66px between Email and the
@@ -384,6 +382,9 @@ export default function ContactForm({
   const [status, setStatus] = useState<"idle" | "submitting" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState("");
   const [invalidField, setInvalidField] = useState<string | null>(null);
+  // A typed email that does not look like an address: said under the field
+  // itself (Ben, 2026-12-01), not in the line above the button.
+  const [emailError, setEmailError] = useState("");
 
   // What step one actually sent, for step two's choices.
   const sentPhone = useRef(false);
@@ -471,7 +472,11 @@ export default function ContactForm({
 
   function refuse(reason: Step1ErrorReason, message: string, field: string | null) {
     trackFunnel("step1_error", pathname, { reason });
-    setErrorMessage(message);
+    // The email's own problem is shown under the email field; every other
+    // one in the line above the button, as before.
+    const inline = reason === "bad_email";
+    setEmailError(inline ? message : "");
+    setErrorMessage(inline ? "" : message);
     setInvalidField(field);
     setStatus("error");
     if (field) document.getElementById(field)?.focus();
@@ -484,26 +489,28 @@ export default function ContactForm({
     const name = givenName.trim();
     const tel = phone.trim();
     const mail = email.trim();
-    if (!name) return refuse("missing_name", "Please add your name.", "first-name");
-    if (!tel && !mail) {
-      // /start: the email field is behind a link, so put it on the page —
-      // the message offers it as the other way to be reached.
-      setEmailOpen(true);
-      return refuse("missing_contact", "Please add a phone number or an email so we can reach you.", "phone");
-    }
-    // A real US number: in-service area code, dialable exchange (the spam
-    // guard, 2026-11-08 — the route holds it to the same check).
-    if (tel && !isUsPhone(tel)) {
-      return refuse("bad_phone", "That phone number doesn't look right — please check it, or leave it blank and use email.", "phone");
-    }
-    if (mail && !looksLikeEmail(mail)) {
-      return refuse("bad_email", "That email address doesn't look right — please check it.", "email");
-    }
-    if (!preferredCenter) {
-      return refuse("missing_center", "Please choose a center — or Not sure.", variant === "start" ? "center-select" : `center-${CENTER_CHOICES[0].id}`);
+    // lib/contact-step-one.ts: name, a phone OR an email, a real US phone if
+    // one is typed, a real-looking email if one is typed, the center.
+    const problem = stepOneProblem({ name, phone: tel, email: mail, center: preferredCenter });
+    switch (problem?.reason) {
+      case "missing_name":
+        return refuse("missing_name", "Please add your name.", "first-name");
+      case "missing_contact":
+        // /start: the email field is behind a link, so put it on the page —
+        // the message offers it as the other way to be reached.
+        setEmailOpen(true);
+        return refuse("missing_contact", "Please add a phone number or an email so we can reach you.", "phone");
+      case "bad_phone":
+        return refuse("bad_phone", "That phone number doesn't look right — please check it, or leave it blank and use email.", "phone");
+      case "bad_email":
+        // Blank is fine (the field is optional); only a typed one is checked.
+        return refuse("bad_email", "Please check your email address.", "email");
+      case "missing_center":
+        return refuse("missing_center", "Please choose a center — or Not sure.", variant === "start" ? "center-select" : `center-${CENTER_CHOICES[0].id}`);
     }
     setStatus("submitting");
     setErrorMessage("");
+    setEmailError("");
     setInvalidField(null);
     // Read at submit time (not via useSearchParams) so the form prerenders.
     const params = new URLSearchParams(window.location.search);
@@ -855,11 +862,19 @@ export default function ContactForm({
   const showEmail = !isStart || emailOpen || email.length > 0;
   const emailField = showEmail && (
     <>
-      {/* The label says the either-or (Ben, 2026-11-12): the sentence that
-          used to sit above the pair is gone on every width. Not on the
-          giveaway path, where the phone is the optional one. */}
+      {/* Right after the phone, optional, saying what it is for (Ben,
+          2026-12-01; it read "or just phone" from 2026-11-12). The rule
+          behind it is unchanged: a phone OR an email. /start keeps its own
+          "(optional)"; the giveaway path, where the phone is the optional
+          one, has no note. */}
       <label htmlFor="email">
-        Email{!giveaway && <> <span style={OPTIONAL_STYLE}>({isStart ? "optional" : "or just phone"})</span></>}
+        Email
+        {!giveaway && (
+          <>
+            {" "}
+            <span style={OPTIONAL_STYLE}>({isStart ? "optional" : "optional, so we can send details"})</span>
+          </>
+        )}
       </label>
       <input
         id="email"
@@ -869,9 +884,23 @@ export default function ContactForm({
         autoComplete="email"
         autoCapitalize="off"
         value={email}
-        onChange={(e) => setEmail(e.target.value)}
+        onChange={(e) => {
+          setEmail(e.target.value);
+          // The inline error goes as soon as she edits the address.
+          if (emailError) {
+            setEmailError("");
+            setInvalidField(null);
+            setStatus("idle");
+          }
+        }}
         aria-invalid={invalid("email")}
+        aria-describedby={emailError ? "email-error" : undefined}
       />
+      {emailError && (
+        <p id="email-error" className="field-error" role="alert">
+          {emailError}
+        </p>
+      )}
     </>
   );
   return (
@@ -1107,7 +1136,7 @@ export default function ContactForm({
         />
       </div>
 
-      {status === "error" && (
+      {status === "error" && errorMessage && (
         <p role="alert" style={{ color: "#9a3b2e", fontSize: 14.5, marginTop: 16 }}>
           {errorMessage}
         </p>
