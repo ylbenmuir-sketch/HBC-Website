@@ -333,6 +333,8 @@ export default function HomePage() {
       {/* No breadcrumb on the homepage — it is the root of every trail. */}
       <PageSchema path="/" />
       <section className="hero wrap">
+        {/* Seasonal: a few flakes over the cream copy column, desktop only. */}
+        <HolidaySnow variant="cream" />
         <div className="hero-grid">
           <div className="rv hero-copy">
             {/* One H1 that Google and a screen reader read as one sentence

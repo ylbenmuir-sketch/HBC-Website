@@ -9,7 +9,7 @@ import { useHolidaySeason } from "@/lib/holiday";
  * the glow; `prefers-reduced-motion: reduce` stops the twinkle and keeps the
  * lights lit and still.
  *
- * It hangs *below* the header's bottom border (`top: 100%`), 14px deep, so
+ * It hangs *below* the header's bottom border (`top: 100%`), 16px deep, so
  * it never makes the header taller and never sits over the logo, the nav or
  * the call and text links — at any width. 24 bulbs on a desktop, every
  * other one hidden on a phone (12). Each bulb is a cell with its own sag of
