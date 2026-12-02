@@ -566,7 +566,8 @@ export default function ContactForm({
       // The Key event (submit_lead_form + generate_lead) on the route's own
       // "saved" — which center and which page, never anything typed.
       if (consultationSaved(res.ok, data)) {
-        trackFunnel("step1_success", pathname, { center: preferredCenter });
+        // has_email: whether an address came with it — true or false, never the address.
+        trackFunnel("step1_success", pathname, { center: preferredCenter, hasEmail: Boolean(mail) });
         trackLeadSaved({ source: "form", center: preferredCenter, pagePath: pathname });
         trackMetaLead(metaEventId);
       }
