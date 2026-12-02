@@ -3812,3 +3812,36 @@ footer.site.start-footer a { display: inline; min-height: 0; padding: 6px 0; col
 /* Reduced motion: no snow at all — not a frozen snowfall, none. */
 @media (prefers-reduced-motion: reduce) { .holiday-snow { display: none; } }
 @media print { .holiday-snow { display: none; } }
+
+/* ── Holiday touch: header light string (Ben, 2026-12-01) ───────────────────
+   components/HolidayLights.tsx, homepage only. Absolutely positioned from
+   the header's bottom border down (`top: 100%`), so the header keeps its
+   height at every width and nothing in it is covered. Each `.hl-cell` draws
+   its own sag of wire (`::before`) with a bulb hanging from the low point;
+   the bulbs cycle through four muted warm tones taken from the brand's gold
+   and sage, each with a soft glow. The twinkle is opacity only, slow and
+   staggered. */
+.holiday-lights { position: absolute; top: 100%; left: 0; right: 0; height: 14px; display: flex; pointer-events: none; overflow: hidden; }
+.holiday-lights .hl-cell { position: relative; flex: 1 1 0; height: 100%; }
+.holiday-lights .hl-cell::before { content: ""; position: absolute; top: -1px; left: 0; right: 0; height: 6px; border-bottom: 1px solid rgba(28, 43, 58, 0.28); border-radius: 0 0 50% 50% / 0 0 100% 100%; }
+.holiday-lights .hl-cell i { position: absolute; top: 5px; left: 50%; width: 5px; height: 7px; margin-left: -2.5px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; background: var(--hl-c, #d2a75c); box-shadow: 0 0 5px 1px var(--hl-g, rgba(210, 167, 92, 0.55)); animation: holiday-twinkle 3.6s ease-in-out infinite alternate; }
+.holiday-lights .hl-cell i::before { content: ""; position: absolute; top: -1.5px; left: 1px; width: 3px; height: 2px; border-radius: 1px; background: rgba(28, 43, 58, 0.45); }
+.holiday-lights .hl-cell:nth-child(4n + 2) i { --hl-c: #a8645a; --hl-g: rgba(168, 100, 90, 0.5); animation-duration: 4.2s; animation-delay: -1.3s; }
+.holiday-lights .hl-cell:nth-child(4n + 3) i { --hl-c: #e3c88f; --hl-g: rgba(227, 200, 143, 0.6); animation-duration: 3.1s; animation-delay: -2.2s; }
+.holiday-lights .hl-cell:nth-child(4n + 4) i { --hl-c: #8fa08d; --hl-g: rgba(143, 160, 141, 0.55); animation-duration: 3.9s; animation-delay: -0.6s; }
+@keyframes holiday-twinkle { from { opacity: 1; } to { opacity: 0.55; } }
+/* Phones: 12 bulbs, not 24 — the odd cells, with the four tones re-cycled
+   over them so the phone string keeps all four. */
+@media (max-width: 760px) {
+  .holiday-lights .hl-cell:nth-child(even) { display: none; }
+  .holiday-lights .hl-cell:nth-child(8n + 1) i { --hl-c: #d2a75c; --hl-g: rgba(210, 167, 92, 0.55); }
+  .holiday-lights .hl-cell:nth-child(8n + 3) i { --hl-c: #a8645a; --hl-g: rgba(168, 100, 90, 0.5); animation-duration: 4.2s; animation-delay: -1.3s; }
+  .holiday-lights .hl-cell:nth-child(8n + 5) i { --hl-c: #e3c88f; --hl-g: rgba(227, 200, 143, 0.6); animation-duration: 3.1s; animation-delay: -2.2s; }
+  .holiday-lights .hl-cell:nth-child(8n + 7) i { --hl-c: #8fa08d; --hl-g: rgba(143, 160, 141, 0.55); animation-duration: 3.9s; animation-delay: -0.6s; }
+}
+/* While the header is tucked away (≤1060px, reading down) the string would be
+   left hanging at the top of the screen on its own. */
+header.site.tucked .holiday-lights { visibility: hidden; }
+/* Reduced motion: lit and still. */
+@media (prefers-reduced-motion: reduce) { .holiday-lights .hl-cell i { animation: none; } }
+@media print { .holiday-lights { display: none; } }
