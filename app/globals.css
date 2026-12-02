@@ -3786,3 +3786,29 @@ footer.site.start-footer a { display: inline; min-height: 0; padding: 6px 0; col
   .desk-compact form.form-card button[type="submit"] { margin-top: 8px !important; padding: 12px 20px; }
   .desk-compact form.form-card .micro { margin-top: 8px; font-size: 12.5px; line-height: 1.45; }
 }
+
+/* ── Holiday touch: hero snowfall (Ben, 2026-12-01) ─────────────────────────
+   components/HolidaySnow.tsx. Homepage hero only, inside `.hero-media`, so on
+   a desktop it falls in the photo's frame and on a phone (where the media is
+   the whole hero) above the navy scrim and below the copy. Transform-only
+   animation: nothing here takes part in layout, so it cannot shift anything,
+   and `pointer-events: none` keeps every tap going to what is underneath.
+   `.hero-media` gets `position: relative` at every width (it already had it
+   ≤760px) so the layer is sized to the frame; nothing else in it is
+   absolutely positioned against a further ancestor. */
+.hero-media { position: relative; }
+.holiday-snow { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; border-radius: 4px 4px 4px 96px; contain: strict; }
+.holiday-snow .flake { position: absolute; top: 0; width: var(--snow-s); height: calc(100% + 12px); transform: translate3d(0, -100%, 0); animation: holiday-snow-fall var(--snow-d) linear var(--snow-t) infinite; will-change: transform; }
+.holiday-snow .flake i { position: absolute; bottom: 0; left: 0; width: var(--snow-s); height: var(--snow-s); border-radius: 50%; background: #fff; opacity: var(--snow-o); box-shadow: 0 0 3px rgba(255, 255, 255, 0.5); animation: holiday-snow-sway calc(var(--snow-d) / 3) ease-in-out var(--snow-t) infinite alternate; }
+@keyframes holiday-snow-fall { from { transform: translate3d(0, -100%, 0); } to { transform: translate3d(0, 0, 0); } }
+@keyframes holiday-snow-sway { from { transform: translate3d(calc(var(--snow-w) * -0.5), 0, 0); } to { transform: translate3d(calc(var(--snow-w) * 0.5), 0, 0); } }
+@media (max-width: 1060px) { .holiday-snow { border-radius: 4px 4px 4px 56px; } }
+/* The phone hero is ≈1,000px tall where the desktop frame is 620px: the same
+   fall takes 1.5× as long so the drift reads at the same unhurried pace. */
+@media (max-width: 760px) {
+  .holiday-snow { border-radius: 0; }
+  .holiday-snow .flake { animation-duration: calc(var(--snow-d) * 1.5); }
+}
+/* Reduced motion: no snow at all — not a frozen snowfall, none. */
+@media (prefers-reduced-motion: reduce) { .holiday-snow { display: none; } }
+@media print { .holiday-snow { display: none; } }
