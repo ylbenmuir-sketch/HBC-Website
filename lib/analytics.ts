@@ -276,6 +276,9 @@ type FunnelParams = {
   reason?: Step1ErrorReason;
   method?: Step2SkipMethod;
   center?: LeadCenter;
+  /** step1_success only (Ben, 2026-12-01): whether step one carried an
+   *  email. A boolean, never the address — nothing typed is ever sent. */
+  has_email?: boolean;
 };
 
 /**
@@ -390,13 +393,15 @@ export function trackLeadSaved(lead: {
 
 /**
  * One funnel event. `reason` (step1_error), `method` (step2_skipped) and
- * `center` (step1_success) are mapped onto their fixed lists; nothing else
- * passes through.
+ * `center` (step1_success) are mapped onto their fixed lists; `has_email`
+ * (step1_success, always sent there) is true only for a literal `true` —
+ * an address passed by mistake reports as false, never as itself. Nothing
+ * else passes through.
  */
 export function funnelEvent(
   step: FunnelStep,
   pagePath: unknown,
-  extra: { reason?: unknown; method?: unknown; center?: unknown } = {}
+  extra: { reason?: unknown; method?: unknown; center?: unknown; hasEmail?: unknown } = {}
 ): SiteEvent {
   const params: FunnelParams = { form: "contact", page_path: cleanPath(pagePath) };
   if (step === "step1_error") {
@@ -409,7 +414,10 @@ export function funnelEvent(
       ? (extra.method as Step2SkipMethod)
       : "skip_link";
   }
-  if (step === "step1_success" && extra.center !== undefined) params.center = leadCenter(extra.center);
+  if (step === "step1_success") {
+    if (extra.center !== undefined) params.center = leadCenter(extra.center);
+    params.has_email = extra.hasEmail === true;
+  }
   return { name: step, params };
 }
 
@@ -417,7 +425,7 @@ export function funnelEvent(
 export function trackFunnel(
   step: FunnelStep,
   pagePath: unknown,
-  extra?: { reason?: unknown; method?: unknown; center?: unknown }
+  extra?: { reason?: unknown; method?: unknown; center?: unknown; hasEmail?: unknown }
 ): void {
   trackEvent(funnelEvent(step, pagePath, extra));
 }
