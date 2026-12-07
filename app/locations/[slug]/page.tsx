@@ -496,6 +496,13 @@ export default async function LocationPage({
                 <Btn href="/how-lens-works" variant="ghost" arrow>
                   How a session works
                 </Btn>
+                {/* Nashville only: its landing page for the bare query
+                    (Ben, 2026-12-07). */}
+                {location.slug === "nashville" && (
+                  <Btn href="/neurofeedback-nashville" variant="ghost" arrow>
+                    Neurofeedback in Nashville
+                  </Btn>
+                )}
               </div>
             </div>
             {video && <VideoBand video={video} />}

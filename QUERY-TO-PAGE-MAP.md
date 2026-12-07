@@ -22,6 +22,8 @@ Purpose: define which page owns which query cluster before the Next.js rebuild l
 
 This map originally routed the two local clusters to new `/neurofeedback-nashville/` and `/neurofeedback-murfreesboro/` pages. **Those pages are not being built.** The clusters are assigned to `/locations/nashville/` and `/locations/murfreesboro/`, which have been rewritten to hold them.
 
+**Update, 2026-12-07 (Ben):** `/neurofeedback-nashville` is now built, at Ben's request, as a short landing page for the exact query. It reads every fact from `lib/locations.ts` / `lib/site-config.ts` (no second copy of the address or hours), carries the same Nashville `LocalBusiness` node, and links to `/locations/nashville`. Its title ("Neurofeedback in Nashville, TN") differs from the location page's ("LENS Neurofeedback in Nashville, TN"). The rule-1 risk below still applies: watch Search Console for the two URLs trading places on `neurofeedback nashville`. `/neurofeedback-murfreesboro` is still not built.
+
 The reasoning, recorded so it isn't relitigated:
 
 - **The location pages already carry every local signal a new URL would have to earn from zero** — a confirmed street address and ZIP, per-center opening hours, `geo`, `hasMap`, `areaServed`, `LocalBusiness` JSON-LD, breadcrumbs, and inbound links from the header, footer, `/locations`, and `/lens-neurofeedback`. A `/neurofeedback-nashville/` page starts with none of it and would need the same address and hours copied onto it — two sources for one fact, which is the drift this codebase is built to prevent.

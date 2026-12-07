@@ -795,6 +795,10 @@ export default function LensNeurofeedbackPage() {
             <Btn href="/locations" variant="ghost" arrow>
               All locations
             </Btn>
+            {/* The Nashville landing page (Ben, 2026-12-07). */}
+            <Btn href="/neurofeedback-nashville" variant="ghost" arrow>
+              Neurofeedback in Nashville
+            </Btn>
           </div>
         </div>
       </section>

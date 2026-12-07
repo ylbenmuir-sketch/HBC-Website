@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { Crumb } from "./schema";
 import {
+  BRAIN_MAP_PRICE,
   CONCIERGE_SURCHARGE_USD,
   FOUNDER_DISPLAY_NAME,
   STAT_SESSIONS,
@@ -129,6 +130,20 @@ export const staticPages: StaticPage[] = [
     dateModified: "2026-11-09",
     type: ["WebPage", "FAQPage"],
     crumb: "LENS neurofeedback",
+  },
+  {
+    // The `neurofeedback nashville` landing page (Ben, 2026-12-07) — built
+    // over QUERY-TO-PAGE-MAP.md's earlier "not being built" decision at his
+    // request. Its title leads with the exact query; /locations/nashville
+    // keeps "LENS Neurofeedback in Nashville, TN" so the two titles differ.
+    // Every fact on the page is read from lib/locations.ts or
+    // lib/site-config.ts; none is typed into it.
+    path: "/neurofeedback-nashville",
+    title: "Neurofeedback in Nashville, TN",
+    description: `Neurofeedback in Nashville, TN: LENS is passive and brief, with nothing to practice. Start with a free 10-minute call; the first visit is ${BRAIN_MAP_PRICE}.`,
+    dateModified: "2026-12-07",
+    type: "WebPage",
+    crumb: "Neurofeedback in Nashville",
   },
   {
     path: "/how-lens-works",
