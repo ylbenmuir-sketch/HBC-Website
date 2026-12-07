@@ -9,8 +9,10 @@
  *   CHECK_BASE=http://localhost:3000 npm run check:layout -- --also /10years,/10years/rules
  *   CHECK_NOW=2026-11-10T16:00:00Z CHECK_BASE=… npm run check:layout   (browser clock moved; banner on)
  *
- * Needs Google Chrome installed; it drives a headless instance over the
- * DevTools protocol (scripts/layout/cdp.mjs) with no npm dependency.
+ * Drives Playwright's bundled headless Chromium over the DevTools protocol
+ * on a pipe (scripts/layout/cdp.mjs). It never uses the system Google
+ * Chrome and opens no port. If the browser is missing:
+ * `npx playwright install chromium-headless-shell`.
  *
  * ## Scoping a run
  *
@@ -219,7 +221,7 @@ console.log(
 );
 
 // Every way launch() fails is a condition the person running this can fix —
-// a stale browser on the port, or Chrome not installed where cdp.mjs looks.
+// most likely Playwright's headless Chromium not installed yet.
 // Printed as the sentence it is, rather than as a stack trace through a
 // protocol driver that has nothing to do with the problem.
 let chrome;
