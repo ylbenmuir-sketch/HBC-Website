@@ -18,7 +18,7 @@ import { shouldEmailVisitor, visitorReplyTo } from "@/lib/email/format";
 import { visitorContent } from "@/lib/email/visitor-content";
 import { GUIDE_TITLE } from "@/lib/site-config";
 import { notificationSubject, routeLead, type LeadSource, type Recipients } from "@/lib/lead-routing";
-import { forwardInquiry } from "@/lib/inquiry-intake";
+import { forwardInquiry, isRetryable } from "@/lib/inquiry-intake";
 import { sendConfirmationText } from "@/lib/sms-confirmation";
 import { PHONE_DISPLAY } from "@/lib/site-config";
 import { CONSENT_TEXT_MAX } from "@/lib/sms-consent";
@@ -648,30 +648,25 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-  } else if (source === "chat" ? !firstName || !phone : !firstName || (!phone && !email)) {
-    // The form (and a giveaway booking through it) needs a name and a
-    // phone OR an email — either one (Ben, 2026-10-26; the old site's form
-    // took either, and the new one losing that cost leads). The chat always
-    // collects a number and is held to it.
+  } else if (!firstName || !phone || !email) {
+    // A name, a phone AND an email — all three, from the form, a giveaway
+    // booking through it, and the assistant (Ben, 2026-12-07). From
+    // 2026-10-26 until then the form took a phone OR an email. The form's
+    // own check (lib/contact-step-one.ts) says which field is missing; this
+    // is the same rule for anything that reaches the route without it.
     return reply(htmlForm, request, 
-      {
-        error:
-          source === "chat"
-            ? "Please add your name and a phone number so we can call you."
-            : "Please add your name and a phone number or an email so we can reach you.",
-      },
+      { error: "Please add your name, phone number and email so we can reach you." },
       { status: 400 }
     );
   }
 
   // A typed phone must be a real US number (lib/lead-options.ts → isUsPhone):
-  // the flood's numbers had area codes like 991. Blank is fine when there is
-  // an email — the rule above. Held to the form: the assistant's own flow
+  // the flood's numbers had area codes like 991. Held to the form: the assistant's own flow
   // reads the number, and a giveaway booking needs an issued offer code and
   // comes through the same form, which checks the number before sending.
   if (source === "form" && !isGuide && phone && !isUsPhone(phone)) {
     return reply(htmlForm, request,
-      { error: "That phone number doesn't look like a U.S. number — please check it, or leave it blank and use email." },
+      { error: "That phone number doesn't look like a U.S. number — please check it." },
       { status: 400 }
     );
   }
@@ -790,8 +785,10 @@ export async function POST(request: Request) {
   // token and a flag line (lib/inquiry-intake.ts); step two re-posts it as a
   // labelled update. A guide signup is not an inquiry at all. Built as a
   // value so the two required fields narrow.
+  // A name and a way to reach them. Every new lead has both a phone and an
+  // email now (required above); the platform takes either.
   const inquiry =
-    !isGuide && firstName && phone
+    !isGuide && firstName && (phone || email)
       ? {
           helpingWho,
           concerns,
@@ -805,6 +802,8 @@ export async function POST(request: Request) {
           referredBy,
           website: honeypot,
           smsConsent,
+          sourceForm: source,
+          sourcePage,
         }
       : null;
 
@@ -862,7 +861,17 @@ export async function POST(request: Request) {
 
   // The platform copy starts first and is never waited on by the hold
   // decision below: holding the staff email must not delay or change it.
-  const forwarding = inquiry ? forwardInquiry(inquiry).then((r) => r.ok) : Promise.resolve(false);
+  // It carries the saved row's id, so the platform files this request once
+  // however many times it is delivered — which is what makes the one retry
+  // below safe. The retry runs AFTER the response (never delaying the
+  // visitor) and touches nothing but the platform: no email is re-sent.
+  const platformCopy = inquiry ? { ...inquiry, externalId: savedRowId } : null;
+  const forwarding = platformCopy
+    ? forwardInquiry(platformCopy).then((r) => {
+        if (isRetryable(r)) after(() => forwardInquiry(platformCopy).then(() => undefined));
+        return r.ok;
+      })
+    : Promise.resolve(false);
 
   // ── 2a. A form lead's staff email is HELD, not sent (Ben, 2026-10-15) ──
   // It goes once, when she saves page two or skips it, or after two minutes

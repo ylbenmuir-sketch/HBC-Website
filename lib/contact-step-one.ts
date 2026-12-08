@@ -2,16 +2,16 @@
  * The contact form's step-one checks (components/ContactForm.tsx), as plain
  * functions so they can be tested without a browser.
  *
- * The rule is unchanged from 2026-10-26: a name, a phone OR an email, and a
- * center. The email field sits in step one right after the phone, labeled
- * "Email (optional, so we can send details)" (Ben, 2026-12-01): blank is fine
- * when there is a phone; typed, it has to look like an address. The route
- * (app/api/consultation/route.ts) holds a typed email to the same check.
+ * The rule (Ben, 2026-12-07): a name, a phone AND an email, and a center —
+ * all required. (From 2026-10-26 until then a phone OR an email did.) The
+ * phone has to be a real US number and the email has to look like an
+ * address. The route (app/api/consultation/route.ts) holds the same rule.
  */
 import type { Step1ErrorReason } from "./analytics";
 import { isUsPhone, looksLikeEmail } from "./lead-options";
 
-/** Step one's email: blank is no problem; typed, it must look like an address. */
+/** Whether a TYPED email looks like an address. Blank is the required-field
+ *  check's business (stepOneProblem), not this one's. */
 export function emailProblem(email: string): "bad_email" | null {
   const mail = email.trim();
   if (!mail) return null;
@@ -38,10 +38,12 @@ export function stepOneProblem(input: StepOneInput): { reason: Step1ErrorReason;
   const tel = input.phone.trim();
   const mail = input.email.trim();
   if (!name) return { reason: "missing_name", field: "first-name" };
-  if (!tel && !mail) return { reason: "missing_contact", field: "phone" };
+  // Both, since 2026-12-07 — the field names which one is missing.
+  if (!tel) return { reason: "missing_contact", field: "phone" };
   // A real US number: in-service area code, dialable exchange (the spam
   // guard, 2026-11-08 — the route holds it to the same check).
-  if (tel && !isUsPhone(tel)) return { reason: "bad_phone", field: "phone" };
+  if (!isUsPhone(tel)) return { reason: "bad_phone", field: "phone" };
+  if (!mail) return { reason: "missing_contact", field: "email" };
   const bad = emailProblem(mail);
   if (bad) return { reason: bad, field: "email" };
   if (!input.center) return { reason: "missing_center", field: "center" };

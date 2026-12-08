@@ -33,11 +33,11 @@ import ScannerText from "./ScannerText";
  *
  *   1. **The request** (Ben, 2026-10-26) — name (first and last in one field;
  *      no example text in it, the phone or the email — Ben, 2026-10-30: a
- *      placeholder at the field's ink read as pre-filled), a phone OR an email
- *      (either one; the phone in any common US format — the email right
- *      after it, labeled "Email (optional, so we can send details)" since
- *      2026-12-01, and a typed one that does not look like an address is
- *      refused under the field itself: lib/contact-step-one.ts), the center
+ *      placeholder at the field's ink read as pre-filled), a phone AND an email
+ *      (both required — Ben, 2026-12-07; either one did from 2026-10-26
+ *      until then. The phone in any common US format, the email right after
+ *      it; a typed address that does not look like one is refused under the
+ *      field itself: lib/contact-step-one.ts), the center
  *      (Nashville · Murfreesboro · Not sure, nothing preselected). "Who
  *      referred you?" left step one on 2026-11-12 (Ben): step two asks it
  *      when a referral is picked, and it was 66px between Email and the
@@ -351,10 +351,6 @@ export default function ContactForm({
   const [givenName, setGivenName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
-  // /start keeps the email field behind "Add email (optional)" (Ben,
-  // 2026-11-13); it opens on a tap, or by itself when a send has no phone.
-  const [emailOpen, setEmailOpen] = useState(false);
-  const focusEmail = useRef(false);
   // A valid 10-year code preselects the entrant's nearer center; ?center= still wins (below).
   const [preferredCenter, setPreferredCenter] = useState<string | null>(lockedCenter ?? giveaway?.center ?? initialCenter ?? null);
   // The number an error message offers: a one-center page gives its own.
@@ -437,14 +433,6 @@ export default function ContactForm({
     return () => window.removeEventListener("pagehide", onHide);
   }, []);
 
-  // The email field, once "Add email" has put it on the page, takes the cursor.
-  useEffect(() => {
-    if (emailOpen && focusEmail.current) {
-      focusEmail.current = false;
-      document.getElementById("email")?.focus();
-    }
-  }, [emailOpen]);
-
   const toggleConcern = (c: string) =>
     setSelectedConcerns((prev) => (prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c]));
 
@@ -489,21 +477,20 @@ export default function ContactForm({
     const name = givenName.trim();
     const tel = phone.trim();
     const mail = email.trim();
-    // lib/contact-step-one.ts: name, a phone OR an email, a real US phone if
-    // one is typed, a real-looking email if one is typed, the center.
+    // lib/contact-step-one.ts: name, a phone AND an email (both required —
+    // Ben, 2026-12-07), a real US phone, a real-looking email, the center.
     const problem = stepOneProblem({ name, phone: tel, email: mail, center: preferredCenter });
     switch (problem?.reason) {
       case "missing_name":
         return refuse("missing_name", "Please add your name.", "first-name");
       case "missing_contact":
-        // /start: the email field is behind a link, so put it on the page —
-        // the message offers it as the other way to be reached.
-        setEmailOpen(true);
-        return refuse("missing_contact", "Please add a phone number or an email so we can reach you.", "phone");
+        // Whichever of the two is missing — the field takes the cursor.
+        return problem.field === "email"
+          ? refuse("missing_contact", "Please add your email address.", "email")
+          : refuse("missing_contact", "Please add your phone number.", "phone");
       case "bad_phone":
-        return refuse("bad_phone", "That phone number doesn't look right — please check it, or leave it blank and use email.", "phone");
+        return refuse("bad_phone", "That phone number doesn't look right — please check it.", "phone");
       case "bad_email":
-        // Blank is fine (the field is optional); only a typed one is checked.
         return refuse("bad_email", "Please check your email address.", "email");
       case "missing_center":
         return refuse("missing_center", "Please choose a center — or Not sure.", variant === "start" ? "center-select" : `center-${CENTER_CHOICES[0].id}`);
@@ -860,23 +847,14 @@ export default function ContactForm({
   const invalid = (id: string) => (invalidField === id ? true : undefined);
   const isStart = variant === "start";
   const startHeading = startCopy?.formHeading === undefined ? START_OFFER.formHeading : startCopy.formHeading;
-  const showEmail = !isStart || emailOpen || email.length > 0;
-  const emailField = showEmail && (
+  // Required everywhere since 2026-12-07, so it is always on the page —
+  // /start used to keep it behind an "Add email (optional)" link.
+  const emailField = (
     <>
-      {/* Right after the phone, optional, saying what it is for (Ben,
-          2026-12-01; it read "or just phone" from 2026-11-12). The rule
-          behind it is unchanged: a phone OR an email. /start keeps its own
-          "(optional)"; the giveaway path, where the phone is the optional
-          one, has no note. */}
-      <label htmlFor="email">
-        Email
-        {!giveaway && (
-          <>
-            {" "}
-            <span style={OPTIONAL_STYLE}>({isStart ? "optional" : "optional, so we can send details"})</span>
-          </>
-        )}
-      </label>
+      {/* Right after the phone. Required, like the phone (Ben, 2026-12-07);
+          it carried an "(optional, so we can send details)" note from
+          2026-12-01 until then. */}
+      <label htmlFor="email">Email</label>
       <input
         id="email"
         name="email"
@@ -896,6 +874,7 @@ export default function ContactForm({
         }}
         aria-invalid={invalid("email")}
         aria-describedby={emailError ? "email-error" : undefined}
+        required
       />
       {emailError && (
         <p id="email-error" className="field-error" role="alert">
@@ -984,9 +963,7 @@ export default function ContactForm({
 
       <label htmlFor="phone">
         {giveaway ? (
-          <>
-            {GIVEAWAY_PHONE_LABEL} <span style={OPTIONAL_STYLE}>(optional)</span>
-          </>
+          GIVEAWAY_PHONE_LABEL
         ) : isStart ? (
           "Phone number"
         ) : (
@@ -1002,6 +979,7 @@ export default function ContactForm({
         value={phone}
         onChange={(e) => setPhone(e.target.value)}
         aria-invalid={invalid("phone")}
+        required
       />
 
       {/* Everywhere but /start the email field comes before the center. */}
@@ -1047,22 +1025,6 @@ export default function ContactForm({
         </>
       )}
 
-      {/* /start: three fields, then a quiet link that adds the email one —
-          a real button, so it is in the tab order. The field takes the
-          cursor when it appears. */}
-      {isStart && !showEmail && (
-        <button
-          type="button"
-          className="start-add-email"
-          aria-expanded={false}
-          onClick={() => {
-            focusEmail.current = true;
-            setEmailOpen(true);
-          }}
-        >
-          Add email (optional)
-        </button>
-      )}
       {isStart && emailField}
 
       {/* Text-message consent, last before the button (Ben, 2026-11-02).

@@ -98,6 +98,8 @@ type UpdatedRow = {
   /** Carried to the re-post (NO_TEXT_CONSENT_LINE) and the emails. */
   sms_consent: boolean | null;
   source_page: string | null;
+  /** "form" · "chat" · "giveaway" — named to the platform as the form it came from. */
+  source?: string | null;
   notify_route: string | null;
   notify_env: string | null;
   notify_to: string | null;
@@ -464,16 +466,23 @@ export async function PATCH(
     });
   }
 
-  // The enriched inquiry, re-posted as a labelled update. Awaited, never
+  // The enriched inquiry, sent again as the SAME request (`revision:
+  // "details"`, the row's id) — the platform records it on the inquiry it
+  // already holds. Awaited, never
   // thrown; forwardInquiry logs its own outcome. No honeypot at this step —
   // the bot field lives on step one, which a bot that got this far already
   // passed.
-  if (row.first_name && row.phone?.trim()) {
+  if (row.first_name && (row.phone?.trim() || row.email?.trim())) {
     await forwardInquiry({
+      // The same request, by the same id: the platform records these
+      // answers on the inquiry it already holds — one card, never two.
+      externalId: row.id,
+      sourceForm: row.source ?? null,
+      sourcePage: row.source_page ?? null,
       helpingWho: row.helping_who,
       concerns: row.concerns ?? [],
       firstName: row.first_name,
-      phone: row.phone,
+      phone: row.phone?.trim() ? row.phone : null,
       email: row.email,
       preferredCenter: row.preferred_center,
       bestTime: row.best_time,

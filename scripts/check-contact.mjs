@@ -240,6 +240,8 @@ const mockMessageId = (resendId) => `<${resendId}@mock.resend.test>`;
 
 const WHO_FOR_STAND_IN = "someone_else";
 const NOT_GIVEN_LINE = "[Who the call is for: NOT GIVEN on the form";
+/** The old second-card label — must never appear again (2026-12-07: page two
+ *  is the same inquiry, sent as `revision: "details"` with the row's id). */
 const UPDATE_LINE = "[UPDATE — not a new lead.";
 const forwards = () =>
   existsSync(PLATFORM_LOG)
@@ -468,7 +470,8 @@ function expectNoText(name, why) {
 /**
  * The platform forward. Every consultation posts once at step one — with the
  * who-for stand-in and the flag line when the form has not asked yet — and
- * the save path posts a second time, labelled as an update, with the answers.
+ * the save path posts a second time with the answers: the SAME externalId,
+ * `revision: "details"`, so the platform keeps one inquiry, never two.
  */
 function expectForward(name, { center, consent, whoFor = null, updated = null }) {
   const list = forwardsNaming(name);
@@ -479,6 +482,8 @@ function expectForward(name, { center, consent, whoFor = null, updated = null })
   expect(`${name}: platform post carries the secret header`, first.secretPresent === true);
   expect(`${name}: platform post phone/center`, first.body.phone === "6155550199" && first.body.preferredCenter === center, JSON.stringify([first.body.phone, first.body.preferredCenter]));
   expect(`${name}: platform post honeypot present and empty`, first.body.website === "", JSON.stringify(first.body.website));
+  expect(`${name}: platform post names the request (a uuid) and is the initial revision`, /^[0-9a-f-]{36}$/.test(String(first.body.externalId ?? "")) && first.body.revision === "initial", JSON.stringify([first.body.externalId, first.body.revision]));
+  expect(`${name}: platform post says where it came from`, typeof first.body.sourceForm === "string" && first.body.sourceForm.length > 0, JSON.stringify([first.body.sourceForm, first.body.sourcePage]));
   expect(
     `${name}: platform post ${consent ? "carries no" : "carries the"} no-consent line`,
     consent ? !String(first.body.message ?? "").includes(NO_TEXT_CONSENT_LINE) : String(first.body.message ?? "").includes(NO_TEXT_CONSENT_LINE),
@@ -495,7 +500,7 @@ function expectForward(name, { center, consent, whoFor = null, updated = null })
   if (updated) {
     const second = list[1];
     if (!second) return;
-    expect(`${name}: update post is labelled, first line`, String(second.body.message ?? "").startsWith(UPDATE_LINE), JSON.stringify(second.body.message));
+    expect(`${name}: page-two post is the SAME request, as details — never a second card`, second.body.externalId === first.body.externalId && second.body.revision === "details" && !String(second.body.message ?? "").includes(UPDATE_LINE), JSON.stringify([second.body.externalId, second.body.revision]));
     expect(`${name}: update post whoFor = ${updated.whoFor}`, second.body.whoFor === updated.whoFor, second.body.whoFor);
     expect(`${name}: update post concerns = ${JSON.stringify(updated.concerns)}`, JSON.stringify(second.body.concerns) === JSON.stringify(updated.concerns), JSON.stringify(second.body.concerns));
     if (updated.note) expect(`${name}: update post carries the note`, String(second.body.message ?? "").endsWith(updated.note), JSON.stringify(second.body.message));
@@ -977,8 +982,10 @@ async function pathEmailOnly(page, width) {
   if (row) await expectEmailRecords(name, row.id, { visitor: "sent", details: HOLD ? null : "sent" });
   if (row && HOLD) await expectReleasedBy(name, row.id, "page_two");
   expectVisitorEmail(name, emailFor(name), { center: "Not sure yet" });
-  // The platform contract needs a phone: an email-only lead is the email's alone.
-  expect(`${name}: no platform post (the contract needs a phone)`, forwardsNaming(name).length === 0, `${forwardsNaming(name).length} post(s)`);
+  // An email-only lead reaches the platform too (2026-12-07: the contract
+  // takes a phone OR an email): step one and the saved page two, one request.
+  const emailOnly = forwardsNaming(name);
+  expect(`${name}: email-only lead posted to the platform with no phone key`, emailOnly.length === 2 && emailOnly.every((f) => !("phone" in f.body) && typeof f.body.email === "string") && emailOnly[0].body.externalId === emailOnly[1].body.externalId && emailOnly[1].body.revision === "details", `${emailOnly.length} post(s)`);
   expectNoText(name, "an email-only lead (box ticked, no number)");
 }
 
