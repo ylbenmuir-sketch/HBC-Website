@@ -118,10 +118,11 @@ const EXTERNAL_ID_RE = /^[A-Za-z0-9_-]{8,100}$/;
 
 /**
  * ── TEXT CONSENT ─────────────────────────────────────────────────────────
- * The contract has no field for it, and the front desk can text from the
- * platform. So a lead who did NOT agree to texts carries this line, ahead of
- * her own words; one who agreed carries nothing extra (texting is then
- * allowed, and the consent itself is on the saved request).
+ * The form's "OK to text me" box goes as `textConsent`, always, as a plain
+ * true or false (platform 0160, 2026-12-08: an optional boolean; only `true`
+ * records consent). The front desk can text from the platform, so a lead who
+ * did NOT agree also keeps this line ahead of her own words — staff read it
+ * on the inquiry card, and the platform treats it as a "no" that always wins.
  */
 export const NO_TEXT_CONSENT_LINE =
   "[Texts: NO consent to text this number. Call or email only.]";
@@ -158,7 +159,8 @@ export type InquiryForward = {
   /** True when this is the form's second step re-posting an inquiry already
    *  filed — see UPDATE_LINE. */
   update?: boolean;
-  /** Whether she agreed to texts — see NO_TEXT_CONSENT_LINE. */
+  /** Whether she ticked "OK to text me" — sent as `textConsent`; see
+   *  NO_TEXT_CONSENT_LINE. */
   smsConsent: boolean;
   /** The saved row's id (consultation_requests.id). The platform files one
    *  inquiry per id, so sending again can never make a second one. Null only
@@ -234,6 +236,10 @@ function buildBody(input: InquiryForward): Record<string, unknown> | null {
   if (sourceForm) body.sourceForm = sourceForm;
   const sourcePage = input.sourcePage?.trim();
   if (sourcePage) body.sourcePage = cap(sourcePage, 200);
+
+  // Ticked → true, not ticked → false. Sent on both revisions, so page two
+  // says the same thing page one did.
+  body.textConsent = input.smsConsent === true;
 
   // The flag lines come first, then her words. Capped as a whole at the
   // contract's limit; the lines are short enough that her note is what gets
