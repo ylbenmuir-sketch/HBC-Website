@@ -18,7 +18,7 @@ import { shouldEmailVisitor, visitorReplyTo } from "@/lib/email/format";
 import { visitorContent } from "@/lib/email/visitor-content";
 import { GUIDE_TITLE } from "@/lib/site-config";
 import { notificationSubject, routeLead, type LeadSource, type Recipients } from "@/lib/lead-routing";
-import { forwardInquiry } from "@/lib/inquiry-intake";
+import { forwardInquiry, isRetryable } from "@/lib/inquiry-intake";
 import { sendConfirmationText } from "@/lib/sms-confirmation";
 import { PHONE_DISPLAY } from "@/lib/site-config";
 import { CONSENT_TEXT_MAX } from "@/lib/sms-consent";
@@ -790,8 +790,10 @@ export async function POST(request: Request) {
   // token and a flag line (lib/inquiry-intake.ts); step two re-posts it as a
   // labelled update. A guide signup is not an inquiry at all. Built as a
   // value so the two required fields narrow.
+  // A name and ANY way to reach them — the form takes a phone or an email,
+  // and since 2026-12-07 so does the platform.
   const inquiry =
-    !isGuide && firstName && phone
+    !isGuide && firstName && (phone || email)
       ? {
           helpingWho,
           concerns,
@@ -805,6 +807,8 @@ export async function POST(request: Request) {
           referredBy,
           website: honeypot,
           smsConsent,
+          sourceForm: source,
+          sourcePage,
         }
       : null;
 
@@ -862,7 +866,17 @@ export async function POST(request: Request) {
 
   // The platform copy starts first and is never waited on by the hold
   // decision below: holding the staff email must not delay or change it.
-  const forwarding = inquiry ? forwardInquiry(inquiry).then((r) => r.ok) : Promise.resolve(false);
+  // It carries the saved row's id, so the platform files this request once
+  // however many times it is delivered — which is what makes the one retry
+  // below safe. The retry runs AFTER the response (never delaying the
+  // visitor) and touches nothing but the platform: no email is re-sent.
+  const platformCopy = inquiry ? { ...inquiry, externalId: savedRowId } : null;
+  const forwarding = platformCopy
+    ? forwardInquiry(platformCopy).then((r) => {
+        if (isRetryable(r)) after(() => forwardInquiry(platformCopy).then(() => undefined));
+        return r.ok;
+      })
+    : Promise.resolve(false);
 
   // ── 2a. A form lead's staff email is HELD, not sent (Ben, 2026-10-15) ──
   // It goes once, when she saves page two or skips it, or after two minutes

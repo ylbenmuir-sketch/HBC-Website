@@ -5,6 +5,18 @@
 // path is UNCHANGED: Ben is running both in parallel for a few weeks, so
 // nothing here may weaken or replace it. This POST is *in addition*.
 //
+// ── AN ADDED COPY, NEVER A REPLACEMENT (Ben, 2026-12-07) ──────────────────
+// The staff email keeps arriving exactly as it does: same address, same
+// content, same timing. Nothing in this file is read by, awaited by, or able
+// to change the email path — forwardInquiry never throws, and its outcome is
+// only logged. If the platform is down or refuses, the email still goes and
+// the visitor still sees success.
+//
+// One request is ONE inquiry on the platform. Every post carries the saved
+// row's id as `externalId`; the platform files that id once, so a retry or a
+// second delivery adds nothing. The form's second page goes as
+// `revision: "details"` and lands on the inquiry already filed.
+//
 // Wire contract: hbc-platform/context/reference/inquiry-intake-contract.md
 // (platform side: backend/api/src/routes/inquiries-public.ts). The two files
 // change together — if a field name here stops matching that document, the
@@ -85,16 +97,24 @@ export const WHO_FOR_NOT_GIVEN_LINE =
   "[Who the call is for: NOT GIVEN on the form — asked after the callback is saved. Confirm on the call.]";
 
 /**
- * ── STEP TWO IS A SECOND POST, LABELLED ──────────────────────────────────
- * The contract has no update endpoint and the 201 carries no id, so what
- * the visitor adds in the form's optional second step cannot be patched
- * onto the inquiry already filed. It is posted again with this as the first
- * line of `message`, so the Follow-ups screen shows a second card that says
- * what it is. Two cards per enriched lead is the platform's limitation,
- * not a reason to drop the answers; an update door is the fix.
+ * ── STEP TWO IS THE SAME INQUIRY, SENT AGAIN ─────────────────────────────
+ * What the visitor adds in the form's optional second step is posted with
+ * `revision: "details"` and the same `externalId`. The platform records it
+ * on the inquiry already filed — one card, never two (contract §One request,
+ * one inquiry; 2026-12-07). Until then this was a second, labelled card.
  */
-export const UPDATE_LINE =
-  "[UPDATE — not a new lead. The same person added who the call is for, concerns or a note after requesting the call.]";
+export const REVISION_INITIAL = "initial";
+export const REVISION_DETAILS = "details";
+
+/** Which form sent it — the labels the Follow-ups screen shows. */
+const SOURCE_FORM_LABELS: Record<string, string> = {
+  form: "Contact form",
+  chat: "Website assistant",
+  giveaway: "10-year giveaway form",
+};
+
+/** The contract's shape for `externalId`: an opaque token, nothing typed. */
+const EXTERNAL_ID_RE = /^[A-Za-z0-9_-]{8,100}$/;
 
 /**
  * ── TEXT CONSENT ─────────────────────────────────────────────────────────
@@ -114,7 +134,9 @@ export type InquiryForward = {
    *  (first and last, one field) — the platform stores it; nothing here
    *  splits it. */
   firstName: string;
-  phone: string;
+  /** Null when she gave an email and no number — the form takes either, and
+   *  so does the contract (one of the two is required). */
+  phone: string | null;
   email: string | null;
   preferredCenter: string | null;
   bestTime: string | null;
@@ -138,11 +160,26 @@ export type InquiryForward = {
   update?: boolean;
   /** Whether she agreed to texts — see NO_TEXT_CONSENT_LINE. */
   smsConsent: boolean;
+  /** The saved row's id (consultation_requests.id). The platform files one
+   *  inquiry per id, so sending again can never make a second one. Null only
+   *  when the row could not be saved (the rescue path). */
+  externalId?: string | null;
+  /** "form" · "chat" · "giveaway" (the row's `source`). */
+  sourceForm?: string | null;
+  /** The page the form was on (the row's `source_page`). */
+  sourcePage?: string | null;
 };
 
 export type InquiryForwardResult =
   | { ok: true }
-  | { ok: false; reason: "unconfigured" | "unmappable" | "refused" | "unreachable" };
+  | { ok: false; reason: "unconfigured" | "unmappable" | "refused" | "unavailable" | "unreachable" };
+
+/** A failure worth one more try: the platform did not answer, or answered
+ *  that it could not take the request just now. A 4xx refusal is not — the
+ *  same body would be refused again. Safe to repeat: see `externalId`. */
+export function isRetryable(result: InquiryForwardResult): boolean {
+  return !result.ok && (result.reason === "unavailable" || result.reason === "unreachable");
+}
 
 function cap(value: string, max: number): string {
   return value.length <= max ? value : value.slice(0, max);
@@ -150,9 +187,9 @@ function cap(value: string, max: number): string {
 
 /**
  * Build the wire body. Returns null only when the submission cannot satisfy
- * the contract's required fields at all (a guide signup, or a `helping_who`
- * that is given but outside the governed three) — those are not inquiries
- * and must not be sent. A missing `helping_who` is not that case: it is the
+ * the contract's required fields at all (a guide signup, a `helping_who`
+ * that is given but outside the governed three, or neither a phone nor an
+ * email) — those are not inquiries and must not be sent. A missing `helping_who` is not that case: it is the
  * form's first step, and it forwards with the stand-in (see above).
  */
 function buildBody(input: InquiryForward): Record<string, unknown> | null {
@@ -160,8 +197,9 @@ function buildBody(input: InquiryForward): Record<string, unknown> | null {
   if (!whoFor) return null;
 
   const firstName = input.firstName.trim();
-  const phone = input.phone.trim();
-  if (!firstName || !phone) return null;
+  const phone = input.phone?.trim() ?? "";
+  const email = input.email?.trim() ?? "";
+  if (!firstName || (!phone && !email)) return null;
 
   // Map, drop unknowns, de-duplicate — the contract refuses both an unknown
   // token and a repeat, and caps the array at the size of the governed list.
@@ -176,7 +214,6 @@ function buildBody(input: InquiryForward): Record<string, unknown> | null {
   const body: Record<string, unknown> = {
     whoFor,
     firstName: cap(firstName, 100),
-    phone: cap(phone, 40),
     preferredCenter: cap(input.preferredCenter?.trim() || CENTER_UNSPECIFIED, 100),
     bestTimeToCall: cap(input.bestTime?.trim() || TIME_UNSPECIFIED, 100),
     concerns,
@@ -185,15 +222,23 @@ function buildBody(input: InquiryForward): Record<string, unknown> | null {
   };
 
   // Optional keys are omitted rather than sent null — the schema is .strict()
-  // and types these as string-or-absent.
-  const email = input.email?.trim();
+  // and types these as string-or-absent. One of phone / email is always here.
+  if (phone) body.phone = cap(phone, 40);
   if (email) body.email = cap(email, 200);
+
+  // Which request this is, and where it came from.
+  const externalId = input.externalId?.trim();
+  if (externalId && EXTERNAL_ID_RE.test(externalId)) body.externalId = externalId;
+  body.revision = input.update ? REVISION_DETAILS : REVISION_INITIAL;
+  const sourceForm = input.sourceForm ? SOURCE_FORM_LABELS[input.sourceForm] : undefined;
+  if (sourceForm) body.sourceForm = sourceForm;
+  const sourcePage = input.sourcePage?.trim();
+  if (sourcePage) body.sourcePage = cap(sourcePage, 200);
 
   // The flag lines come first, then her words. Capped as a whole at the
   // contract's limit; the lines are short enough that her note is what gets
   // cut, and only in the last few dozen characters of a 2,000-character one.
   const message = [
-    input.update ? UPDATE_LINE : null,
     input.helpingWho === null ? WHO_FOR_NOT_GIVEN_LINE : null,
     input.smsConsent ? null : NO_TEXT_CONSENT_LINE,
     contactMethodLabel(input.contactMethod) ? `Best way to reach them: ${contactMethodLabel(input.contactMethod)}` : null,
@@ -245,7 +290,7 @@ export async function forwardInquiry(
   if (!body) {
     console.error(
       "[destination: platform] NOT forwarded — submission has no contract-valid " +
-        "shape (who-we're-helping outside the governed three, or missing name/phone)."
+        "shape (who-we're-helping outside the governed three, or missing a name or any way to reach them)."
     );
     return { ok: false, reason: "unmappable" };
   }
@@ -272,7 +317,8 @@ export async function forwardInquiry(
     console.error(
       `[destination: platform] refused: ${response.status} ${cap(detail, 200)}`
     );
-    return { ok: false, reason: "refused" };
+    // 5xx and 429 are "not just now"; anything else would be refused again.
+    return { ok: false, reason: response.status >= 500 || response.status === 429 ? "unavailable" : "refused" };
   } catch (error) {
     // Timeout, DNS, TLS, connection refused. Shape only — an error from fetch
     // can carry the URL, and the URL is ours, but nothing from the body.

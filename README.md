@@ -599,11 +599,14 @@ every lead, skippers included. The contract's `whoFor` is a strict
 three-value enum with no "not given" member, so a form lead carries the
 stand-in `someone_else` and a first message line saying who-for was not
 given and will be asked on the call (Ben, 2026-10-13: forward anyway and
-flag the field). The contract has no update door either, so step two
-re-posts the enriched inquiry with an "UPDATE — not a new lead" first line:
-two cards on the Follow-ups screen per enriched lead until the platform
-grows a `not_given` token and a PATCH. Both constants sit at the top of
-`lib/inquiry-intake.ts`.
+flag the field). Every post carries the saved row's id as `externalId`, and
+the platform files one inquiry per id — a retry or a resubmit never makes a
+second one. Step two re-posts the enriched inquiry with the same id and
+`revision: "details"`; the platform records it on the inquiry already filed
+(one card on the Follow-ups screen, since 2026-12-07). An email-only lead is
+forwarded too. The forward is an added copy: the staff email is sent exactly
+as before whether or not the platform answers. It stays off until
+`INQUIRY_API_BASE` and `INQUIRY_INTAKE_SECRET` are both set in Vercel.
 
 Steps two and three mount after the reveal observer ran for the route;
 `components/RevealOnScroll.tsx` watches the DOM for exactly that, and
