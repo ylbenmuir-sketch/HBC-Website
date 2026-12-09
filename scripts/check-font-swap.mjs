@@ -47,8 +47,17 @@
  * Run it when a headline's text or size changes, when a face changes, or when
  * `next/font` starts generating different fallback metrics. The numbers in
  * globals.css came out of this and should go back through it.
+ *
+ * ## The browser
+ *
+ * Playwright's bundled headless Chromium (chromium-headless-shell), driven
+ * over a pipe — never the system Google Chrome app, never a
+ * remote-debugging port, no window, nothing that takes focus (Ben,
+ * 2026-12-07). It used to launch /Applications/Google Chrome.app through
+ * scripts/layout/cdp.mjs; that is not to come back. If the browser is
+ * missing: `npx playwright install chromium-headless-shell`.
  */
-import { launch } from "./layout/cdp.mjs";
+import { chromium } from "playwright";
 
 const BASE = (process.env.CHECK_BASE ?? "http://localhost:3000").replace(/\/$/, "");
 const argValue = (name) => {
@@ -151,17 +160,10 @@ const injectFallback = (normal, italic) => `(() => {
  * a 50kB text blob with no `h1` in it — which reads as a page that does not
  * move. Hence the retry and the sanity test on what came back.
  */
-async function read(chrome, url, w, h, { block = false } = {}) {
+async function read(browser, url, w, h, { block = false } = {}) {
   let last = null;
   for (let attempt = 0; attempt < 4; attempt++) {
-    const page = await chrome.newPage();
-    await page.init();
-    await page.setViewport(w, h);
-    await page.send("Network.setCacheDisabled", { cacheDisabled: true });
-    if (block) {
-      await page.send("Network.setBlockedURLs", { urls: ["*.woff2", "*.woff", "*.ttf"] });
-    }
-    await page.goto(url, { settle: 500 });
+    const page = await openPage(browser, url, w, h, { block });
     const ok = await page.eval(
       `document.body.scrollHeight > 500 && !!document.querySelector("h1")`
     );
@@ -170,6 +172,46 @@ async function read(chrome, url, w, h, { block = false } = {}) {
     await page.close();
   }
   throw new Error(`${url} never rendered (last body was ${last} bytes)`);
+}
+
+/**
+ * One page in its own browser context, so nothing is shared between loads —
+ * the context starts with an empty cache, and the cache is also disabled
+ * outright (a CDP session over Playwright's pipe, not a port). Viewport and
+ * load sequence match what scripts/layout/cdp.mjs did, so the numbers stay
+ * comparable: 1x, `mobile` up to 900px, load → fonts.ready → motion frozen
+ * and every `.rv` revealed → a quiet beat.
+ */
+async function openPage(browser, url, w, h, { block = false } = {}) {
+  const context = await browser.newContext({
+    viewport: { width: w, height: h },
+    screen: { width: w, height: h },
+    deviceScaleFactor: 1,
+    isMobile: w <= 900,
+  });
+  const page = await context.newPage();
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Network.enable");
+  await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
+  if (block) {
+    await cdp.send("Network.setBlockedURLs", { urls: ["*.woff2", "*.woff", "*.ttf"] });
+  }
+  await page.goto(url, { waitUntil: "load", timeout: 25000 }).catch(() => {});
+  await page.evaluate("document.fonts ? document.fonts.ready.then(() => 1) : 1");
+  await page.evaluate(`(() => {
+    const s = document.createElement("style");
+    s.textContent = "*, *::before, *::after { transition: none !important; animation: none !important; }";
+    document.head.appendChild(s);
+    document.querySelectorAll(".rv").forEach((e) => e.classList.add("in"));
+    return 1;
+  })()`);
+  await page.waitForTimeout(500);
+  return {
+    // A string is evaluated as an expression and a returned promise is
+    // awaited, which is what the old driver's `awaitPromise` did.
+    eval: (expression) => page.evaluate(expression),
+    close: () => context.close(),
+  };
 }
 
 /**
@@ -213,7 +255,18 @@ const score = (real, fallback, viewportHeight) => {
   return { worstHeading, heading, worstBelow, below, inFold, worstInFold, mover };
 };
 
-const chrome = await launch({ port: 9336 });
+// Headless only. `headless: true` is Playwright's chromium-headless-shell;
+// there is deliberately no override for an executable path or a channel.
+const chrome = await chromium.launch({
+  headless: true,
+  args: ["--hide-scrollbars", "--force-color-profile=srgb", "--disable-lcd-text"],
+});
+// The old driver killed its browser on SIGINT/SIGTERM; keep that.
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
+  process.once(signal, () => {
+    chrome.close().finally(() => process.exit(signal === "SIGINT" ? 130 : 143));
+  });
+}
 const failures = [];
 const known = [];
 const desktop = [];
