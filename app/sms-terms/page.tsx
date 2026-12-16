@@ -117,7 +117,7 @@ export default function SmsTermsPage() {
           <h2>How you sign up</h2>
           <p>
             Only by asking. On the <Link href="/contact">contact form</Link>{" "}
-            it&rsquo;s a box you tick, and it starts unticked. In the assistant
+            and our <Link href="/book">booking pages</Link> it&rsquo;s a box you tick, and it starts unticked. In the assistant
             on this site it&rsquo;s a question you answer yes to. Saying no
             changes nothing &mdash; we call you either way. Agreeing to texts is
             never a condition of a call, a visit, or anything you buy from us.

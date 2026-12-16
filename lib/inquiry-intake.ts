@@ -111,6 +111,9 @@ const SOURCE_FORM_LABELS: Record<string, string> = {
   form: "Contact form",
   chat: "Website assistant",
   giveaway: "10-year giveaway form",
+  // A returning client's request from /book/<center> (2026-12-16). A new
+  // client's from the same page is an ordinary "Contact form" lead.
+  rebooking: "Booking page: returning client",
 };
 
 /** The contract's shape for `externalId`: an opaque token, nothing typed. */
@@ -166,7 +169,7 @@ export type InquiryForward = {
    *  inquiry per id, so sending again can never make a second one. Null only
    *  when the row could not be saved (the rescue path). */
   externalId?: string | null;
-  /** "form" · "chat" · "giveaway" (the row's `source`). */
+  /** "form" · "chat" · "giveaway" (the row's `source`), or "rebooking". */
   sourceForm?: string | null;
   /** The page the form was on (the row's `source_page`). */
   sourcePage?: string | null;

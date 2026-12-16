@@ -143,11 +143,14 @@ export const FEATURE_ASSISTANT =
  * /murfreesboro (2026-11-22): the Murfreesboro ad landing page, /start's
  * sibling — the form is the page, and it has no exits. On both lists.
  *
+ * /book (2026-12-16): the booking request pages — the form is the page, with
+ * its own Call and Text buttons. On both lists.
+ *
  * Path prefixes, matched the way the layout audit matches them: the route
  * itself and anything beneath it. Read by components/BottomBarContext.tsx,
  * which is the one place that decides what is at the bottom of the screen.
  */
-export const ASSISTANT_SUPPRESSED_ROUTES = ["/contact", "/admin", "/review", "/start", "/murfreesboro"] as const;
+export const ASSISTANT_SUPPRESSED_ROUTES = ["/contact", "/admin", "/review", "/start", "/murfreesboro", "/book"] as const;
 
 /**
  * The window (decision 14): /10years from the notify-me date through the
@@ -173,7 +176,7 @@ export const ASSISTANT_SUPPRESSED_WINDOW = { route: "/10years", from: CHAT_SUPPR
  * form (2026-11-09), and /review is two buttons a client was texted to
  * press. Path prefixes, matched like the list above.
  */
-export const MOBILE_BAR_SUPPRESSED_ROUTES = ["/contact", "/admin", "/10years", "/review", "/start", "/murfreesboro"] as const;
+export const MOBILE_BAR_SUPPRESSED_ROUTES = ["/contact", "/admin", "/10years", "/review", "/start", "/murfreesboro", "/book"] as const;
 
 /** True when the assistant must not render on this pathname, whatever the date. */
 export function assistantSuppressedOn(pathname: string | null): boolean {
@@ -1060,7 +1063,7 @@ export const AMEN_PARTNER = {
  *
  * Bump it when the notice itself changes — not when the site does.
  */
-export const PRIVACY_EFFECTIVE_DATE = "2026-11-09";
+export const PRIVACY_EFFECTIVE_DATE = "2026-12-16";
 
 /**
  * How long a form submission is kept before it is deleted — confirmed by Ben.

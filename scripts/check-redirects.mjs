@@ -72,7 +72,6 @@ const ROWS = [
   ["/new-client-intake-form", "/contact", 301],
   ["/contact-us", "/contact", 301],
   ["/schedule", "/contact", 301],
-  ["/book", "/contact", 301],
   ["/free-consultation", "/contact", 301],
   // Ben, 2026-10-26. /contactus and /contact_us: real 404s in the production
   // logs since launch. The rest: guessed booking URLs, none a page on the

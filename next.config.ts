@@ -209,8 +209,9 @@ const nextConfig: NextConfig = {
       // its sitemap's only contact/booking pages are the four above plus
       // /contact/ itself (the catch-all) — but they are what people type and
       // what old bookmarks and directory listings guess, so they land on the
-      // form rather than the 404.
-      ...to(["/contact-us", "/schedule", "/book", "/free-consultation"], "/contact"),
+      // form rather than the 404. (/book left this row on 2026-12-16: it is a
+      // page now, app/book/page.tsx.)
+      ...to(["/contact-us", "/schedule", "/free-consultation"], "/contact"),
       // More of the same (Ben, 2026-10-26: referral sources and provider
       // offices still send people to old-looking URLs). /contactus and
       // /contact_us are real 404s from the production logs since launch;

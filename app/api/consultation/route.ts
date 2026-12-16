@@ -40,6 +40,7 @@ import {
 import { AD_FIELDS, UTM_FIELDS, cleanClickId, cleanHook, cleanUtm, isLeadSource } from "@/lib/attribution";
 import { metaContext, sendMetaEvent } from "@/lib/meta-capi";
 import { isMetaEventId } from "@/lib/meta";
+import { bookingNote, readBooking } from "@/lib/booking";
 import { SITE_URL } from "@/lib/site-config";
 
 export const runtime = "nodejs";
@@ -118,6 +119,15 @@ type Payload = {
   /** The Meta Lead's dedup id and the page it was sent from (lib/meta-capi.ts). Never saved. */
   meta_event_id?: unknown;
   meta_page?: unknown;
+  /** A booking page (/book/<center>, 2026-12-16) — read by lib/booking.ts → readBooking. */
+  booking_center?: unknown;
+  booking_visitor?: unknown;
+  booking_practitioner?: unknown;
+  booking_days?: unknown;
+  booking_times?: unknown;
+  booking_reason?: unknown;
+  /** Booking pages only: the contact form's one name field is first_name. */
+  last_name?: unknown;
 };
 
 /** The attribution columns (migration 0019), in one place for the retry. */
@@ -509,6 +519,14 @@ async function formPayload(request: Request): Promise<Payload> {
     offer_code: field("offer_code") || undefined,
     call_me: field("call_me") === "on" || field("call_me") === "true",
     call_me_text: field("call_me_text"),
+    // A booking page's fields (2026-12-16).
+    booking_center: field("booking_center"),
+    booking_visitor: field("booking_visitor"),
+    booking_practitioner: field("booking_practitioner"),
+    booking_days: form.getAll("booking_days"),
+    booking_times: form.getAll("booking_times"),
+    booking_reason: field("booking_reason"),
+    last_name: field("last_name"),
   };
 }
 
@@ -605,6 +623,21 @@ export async function POST(request: Request) {
     return reply(htmlForm, request, { error: "Invalid request." }, { status: 400 });
   }
 
+  // A booking page's request (/book/<center>; Ben, 2026-12-16). It is an
+  // ordinary form lead on the same path, except: a returning client's is
+  // labeled a rebooking (the note, and the platform's "which form" label);
+  // the staff email is never held, because there is no page two to wait for;
+  // and the visitor gets no automatic email or text.
+  //
+  // FIRM RULE: a new client can never book an intake, a brain map or a first
+  // appointment from these pages, now or later. Theirs is a normal new lead,
+  // not labeled, and the front desk calls them. Any self-booking added here
+  // is for `visitor === "returning"` only.
+  const booking = readBooking(body);
+  if (booking === "invalid" || (booking && (isGuide || source !== "form"))) {
+    return reply(htmlForm, request, { error: "Invalid request." }, { status: 400 });
+  }
+
   // A 10-year giveaway booking (GIVEAWAY-PLAN.md §4): the code must be one we
   // issued, unredeemed, inside the offer window. Refused codes say why, so
   // the visitor can fix the code or book without it. The offer row is
@@ -627,7 +660,10 @@ export async function POST(request: Request) {
   // whole; only the greetings use the first word (lib/first-name.ts).
   // Capitalized here, once, so the row, the email, the subject, the platform
   // and the text all carry "Ben Muir" for "ben muir" (lib/name-case.ts).
-  const rawName = str(body.first_name, 100);
+  // The booking pages ask for the two separately and need both; they are
+  // joined here, so everything after reads one whole name as before.
+  const givenName = str(body.first_name, 100);
+  const rawName = booking ? (givenName && booking.lastName ? str(`${givenName} ${booking.lastName}`, 100) : null) : givenName;
   const firstName = rawName ? capitalizeName(rawName) : null;
   const phone = str(body.phone, 40);
   const helpingWho = str(body.helping_who, 40);
@@ -680,7 +716,7 @@ export async function POST(request: Request) {
   const concerns = concernList(body.concerns);
   // The nearer center from the entrant's ZIP stands in when a giveaway
   // booking did not choose one (decision 9).
-  const chosenCenter = str(body.preferred_center, 60);
+  const chosenCenter = booking ? booking.center.name : str(body.preferred_center, 60);
   // The redemption is recorded against the chosen center, else the nearer
   // one by ZIP (Concierge included — Ben, 2026-11-03).
   const giftCenter = offer?.ok ? giftCenterFor(chosenCenter, offer.nearestCenter) : null;
@@ -690,7 +726,7 @@ export async function POST(request: Request) {
       ? offer.nearestCenter
       : (chosenCenter ?? CENTER_UNSPECIFIED);
   const bestTime = str(body.best_time, 40);
-  const note = str(body.note, 2000);
+  const note = booking ? bookingNote(booking) : str(body.note, 2000);
   const referredBy = isGuide ? null : str(body.referred_by, 200);
   const sourcePage = str(body.source_page, 200);
 
@@ -802,7 +838,7 @@ export async function POST(request: Request) {
           referredBy,
           website: honeypot,
           smsConsent,
-          sourceForm: source,
+          sourceForm: booking?.visitor === "returning" ? "rebooking" : source,
           sourcePage,
         }
       : null;
@@ -877,7 +913,8 @@ export async function POST(request: Request) {
   // It goes once, when she saves page two or skips it, or after two minutes
   // (lib/held-notification.ts). Held only while the release job is
   // demonstrably running; otherwise sent right here, as before.
-  const held = savedRowId !== null && lead !== null ? await holdNotification(savedRowId, lead, recipients) : false;
+  // (A booking page has no page two, so its email goes now.)
+  const held = savedRowId !== null && lead !== null && !booking ? await holdNotification(savedRowId, lead, recipients) : false;
 
   const [notified, forwarded] = await Promise.all([
     held
@@ -918,11 +955,12 @@ export async function POST(request: Request) {
   // at all. Last, after the row exists: both say "we got your request",
   // which is only true once the record does. Side by side, awaited (a
   // serverless runtime may stop the moment the response returns), and
-  // neither can change the response.
+  // neither can change the response. A booking page sends neither (Ben,
+  // 2026-12-16): the front desk answers those by hand.
   if (email && !isGuide && honeypot.trim().length > 0) {
     console.warn(`[destination: visitor email] skipped lead=${savedRowId} — spam trap filled; the office copy is flagged instead`);
   }
-  await Promise.all([
+  if (!booking) await Promise.all([
     email &&
     shouldEmailVisitor({
       type: isGuide ? "guide" : "consultation",

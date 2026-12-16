@@ -29,6 +29,7 @@ import {
   servingCenter,
   spacePhotoCount,
 } from "@/lib/locations";
+import { bookingCenter, bookingPath } from "@/lib/booking";
 import { faqQuestions, localBusinessRef, localBusinessSchema, personSchema } from "@/lib/schema";
 import { type CenterSlug, publishableMembers, teamForCenter } from "@/lib/team";
 import {
@@ -262,6 +263,14 @@ export default async function LocationPage({
                 </>
               )}
             </div>
+            {/* The booking request page (Ben, 2026-12-16), for the centers
+                that have one. A line under the buttons, worded for clients:
+                a new visitor's way in stays Get Started, Call and Text. */}
+            {bookingCenter(location.slug) && (
+              <p className="micro loc-hero-book">
+                Already a client? <Link href={bookingPath(location.slug)}>Book a visit &rarr;</Link>
+              </p>
+            )}
             {/* This center's own reviews, beside this center's own CTA — the
                 homepage band adds both centers up, and a visitor on this page
                 is deciding about this room.

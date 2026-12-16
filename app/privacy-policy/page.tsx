@@ -161,6 +161,13 @@ export default function PrivacyPolicyPage() {
               tap, anything you write in your own words, and who referred you.
             </p>
             <p>
+              <b>If you use a booking page</b>, we receive your name, phone
+              number and email address (all required), the center, whether you
+              are a current client or new to us, and your answer about texts.
+              The rest is up to you: who you usually see, the days and times
+              that suit you, what brings you in, and anything you add.
+            </p>
+            <p>
               <b>If you ask for the guide</b>, we receive your email address and
               the page you were on. The guide opens right there on the page; we
               don&rsquo;t email it to you.

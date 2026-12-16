@@ -115,7 +115,10 @@ declare global {
  */
 export const LEAD_CENTERS = ["Nashville", "Murfreesboro", "Concierge", "Not sure"] as const;
 export type LeadCenter = (typeof LEAD_CENTERS)[number];
-export type LeadSource = "form" | "chat";
+/** "booking_page": the request pages at /book/<center> (2026-12-16). It never
+ *  says whether the visitor is a client — GA is not told that. */
+export const LEAD_FORMS = ["form", "chat", "booking_page"] as const;
+export type LeadSource = (typeof LEAD_FORMS)[number];
 
 /**
  * Where a `tel:` / `sms:` / `mailto:` tap happened — lowercase snake_case,
@@ -142,6 +145,8 @@ export const LINK_LOCATIONS = [
   // The answer-first concern heroes' "or text us" link (2026-11-12;
   // /concerns/anxiety and /concerns/focus-adhd).
   "concern_hero",
+  // The Call/Text buttons on /book/<center> (2026-12-16).
+  "booking_page",
   "other",
 ] as const;
 
@@ -337,7 +342,7 @@ export function leadEvents(lead: {
   pagePath: unknown;
 }): SiteEvent[] {
   const params: LeadParams = {
-    lead_source: lead.source === "chat" ? "chat" : "form",
+    lead_source: LEAD_FORMS.includes(lead.source) ? lead.source : "form",
     center: leadCenter(lead.center),
     page_path: cleanPath(lead.pagePath),
   };

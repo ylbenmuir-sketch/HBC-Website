@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BOOKING_CENTERS, bookingPath } from "./booking";
 import type { Crumb } from "./schema";
 import {
   CONCIERGE_SURCHARGE_USD,
@@ -269,6 +270,27 @@ export const staticPages: StaticPage[] = [
     crumb: "Contact",
   },
   {
+    path: "/book",
+    title: "Book Your Next Visit",
+    description:
+      "Request your next LENS neurofeedback visit at our Nashville or Murfreesboro center. Pick a center, tell us what works, and the front desk confirms your time.",
+    dateModified: "2026-12-16",
+    type: "WebPage",
+    crumb: "Book a visit",
+  },
+  // One request page per center (lib/booking.ts). Titles stay under 60 with
+  // the brand suffix: the link is texted to clients, so the name matters.
+  ...BOOKING_CENTERS.map(
+    ({ slug, name }): StaticPage => ({
+      path: bookingPath(slug),
+      title: `Book a Visit in ${name}`,
+      description: `Request your next visit at Harmonized Brain Centers in ${name}, TN. Tell us the days and times that work, and our front desk confirms your appointment.`,
+      dateModified: "2026-12-16",
+      type: "WebPage",
+      crumb: name,
+    })
+  ),
+  {
     path: "/resources",
     title: "Resources",
     description:
@@ -298,7 +320,7 @@ export const staticPages: StaticPage[] = [
     // emails, the assistant's session, YouTube, the two carrier sentences.
     // 2026-10-18: every consent-conditioned sharing clause removed (Dialpad's
     // A2P scan rejects them; see INFORMATION_SHARING).
-    dateModified: "2026-11-09",
+    dateModified: "2026-12-16",
     type: "WebPage",
     crumb: "Privacy",
   },
@@ -324,7 +346,7 @@ export const staticPages: StaticPage[] = [
     title: "Text Message Terms",
     description:
       "How Harmonized Brain Centers texts you about your call and appointments: what the messages are, how often, what they cost, and how to stop them.",
-    dateModified: "2026-10-14",
+    dateModified: "2026-12-16",
     type: "WebPage",
     crumb: "Text message terms",
   },

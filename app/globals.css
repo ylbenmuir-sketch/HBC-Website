@@ -3862,3 +3862,64 @@ header.site.tucked .holiday-lights { visibility: hidden; }
 /* Reduced motion: lit and still. */
 @media (prefers-reduced-motion: reduce) { .holiday-lights .hl-cell i { animation: none; } }
 @media print { .holiday-lights { display: none; } }
+
+/* ── Booking request pages (/book, /book/<center>; Ben, 2026-12-16) ────────
+   components/BookingForm.tsx. Inside `.desk-compact`, so the hero, card and
+   fields are /contact's; these are the parts /contact does not have. Phone
+   first: every choice is a 48px target. */
+.book-page .page-hero.compact { padding-bottom: 18px; }
+.book-page .page-hero.compact h1 { max-width: 22ch; line-height: 1.12; text-wrap: balance; }
+.book-sub { margin: 10px auto 0; max-width: 46ch; font-size: 16px; line-height: 1.5; color: var(--slate); }
+.book-address { margin: 10px 0 0; font-size: 15px; line-height: 1.5; color: var(--ink); }
+.book-ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 480px; margin: 16px auto 0; }
+.book-ways .btn { padding: 12px 8px; min-height: 48px; display: flex; align-items: center; justify-content: center; font-size: 14.5px; line-height: 1.25; text-align: center; white-space: nowrap; }
+.book-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+.book-optional { color: var(--slate); text-transform: none; letter-spacing: 0; font-weight: 400; }
+.book-set { border: 0; margin: 18px 0 0; padding: 0; min-width: 0; }
+.book-set legend { padding: 0; margin: 0 0 8px; font-size: 12px; letter-spacing: 0.16em; line-height: 1.2; text-transform: uppercase; font-weight: 600; color: var(--slate); }
+.book-form > .book-set:first-of-type { margin-top: 0; }
+.book-hours { margin: -2px 0 8px; font-size: 13.5px; line-height: 1.45; color: var(--slate); }
+.book-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.book-chips-who { grid-template-columns: 1.5fr 1fr; }
+/* The native input stays for the keyboard and screen readers; the span is
+   what is drawn, and the whole label is the target. */
+.desk-compact .form .book-chip { position: relative; display: block; margin: 0; letter-spacing: 0; text-transform: none; font-size: 15px; cursor: pointer; }
+.desk-compact .form .book-chip input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.book-chip span { display: flex; align-items: center; justify-content: center; height: 100%; min-height: 48px; padding: 6px 10px; border: 1px solid var(--line-control); border-radius: 4px; background: #fff; font-family: var(--sans); font-size: 15px; font-weight: 400; line-height: 1.25; color: var(--ink); text-align: center; }
+.book-chip input:checked + span { background: var(--navy); border-color: var(--navy); color: var(--ivory); }
+.book-chip input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }
+.desk-compact .book-form label { margin-top: 14px; }
+.desk-compact .book-form .sms-consent label { margin-top: 0; }
+.desk-compact form.form-card.book-form button[type="submit"] { width: 100%; margin-top: 16px !important; min-height: 50px; }
+.book-form, .book-thanks .form-card, .book-center { background: #fff; border: 1px solid var(--line); border-radius: 4px; }
+.book-trap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+.book-thanks { padding: 56px 0 96px; }
+.book-thanks .form-card { padding: 36px 40px; }
+.book-thanks h1 { margin: 0 0 14px; font-size: 38px; line-height: 1.15; }
+.book-thanks h1:focus { outline: none; }
+.book-thanks p { margin: 0; font-size: 18px; line-height: 1.6; color: var(--ink); }
+.book-thanks a { color: var(--navy); font-weight: 600; text-decoration: none; border-bottom: 1px solid var(--gold-soft); white-space: nowrap; }
+.book-centers { display: grid; gap: 12px; }
+.book-center { display: flex; flex-direction: column; gap: 4px; padding: 22px 24px; text-decoration: none; transition: border-color 0.2s; }
+.book-center:hover { border-color: var(--sage-deep); }
+.book-center-name { font-family: var(--serif); font-size: 26px; font-weight: 600; line-height: 1.2; color: var(--navy); }
+.book-center-address { font-size: 15px; line-height: 1.5; color: var(--slate); }
+@media (max-width: 767px) {
+  .book-page .page-hero.compact { padding: 16px 0 14px; }
+  .book-thanks { padding: 24px 0 56px; }
+  .book-thanks h1 { font-size: 31px; }
+  .book-thanks p { font-size: 17px; }
+}
+@media (max-width: 479px) {
+  .book-ways .btn { font-size: 13.5px; }
+  .book-two { gap: 0 10px; }
+  /* A whole email address has to fit: phone and email take a row each. */
+  .book-two-contact { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 359px) {
+  .book-ways .btn { white-space: normal; }
+  .book-chips { gap: 6px; }
+  .book-chip span { padding: 6px 2px; font-size: 14px; }
+}
+/* The location pages' "Already a client? Book a visit" line. */
+.loc-hero-book { margin-top: 16px; font-size: 15px; }
