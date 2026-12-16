@@ -12,8 +12,8 @@
  *     even a PageView, because the pixel reports the page address itself.
  *   - A Lead or Contact from one of those pages still reaches Meta from the
  *     server, with the address cut to the site's home page (metaSourceUrl).
- *   - META_BLOCKED_PATHS send nothing, browser or server: /review (texted to
- *     current clients), staff screens, the unsubscribe page, the founder draft.
+ *   - META_BLOCKED_PATHS send nothing, browser or server: /review and /book
+ *     (both texted to current clients), staff screens, the unsubscribe page, the founder draft.
  *   - No email, no phone, no name, no custom data — ever (lib/meta-capi.ts).
  *
  * Adding a page to the allow-list is a privacy decision: only a page that
@@ -52,7 +52,7 @@ export const META_ALLOWED_PATHS = [
 ] as const;
 
 /** Nothing at all is sent from these, browser or server. Prefixes. */
-export const META_BLOCKED_PATHS = ["/review", "/admin", "/unsubscribe", "/about/founder/draft"] as const;
+export const META_BLOCKED_PATHS = ["/review", "/book", "/admin", "/unsubscribe", "/about/founder/draft"] as const;
 
 /** The path alone, trailing slash dropped (except "/"). */
 function normalPath(path: unknown): string | null {

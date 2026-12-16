@@ -549,7 +549,7 @@ export const locations: Location[] = [
       "LENS neurofeedback in Nashville, TN — gentle, passive sessions Tuesday through Saturday, just off I-24 at Thompson Lane. The first call is free.",
     // 2026-11-09: FAQs, a Google review, directions link, the proof line and
     // the first-visit handoff — the local-search pass (Ben).
-    dateModified: "2026-11-09",
+    dateModified: "2026-12-16",
   },
   {
     slug: "murfreesboro",
@@ -745,7 +745,7 @@ export const locations: Location[] = [
     metaDescription:
       "LENS neurofeedback in downtown Murfreesboro, TN — gentle, passive sessions for adults and children across Rutherford County. The first call is free.",
     // 2026-11-09: the local-search pass (see Nashville).
-    dateModified: "2026-11-09",
+    dateModified: "2026-12-16",
   },
   {
     slug: "franklin",

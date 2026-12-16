@@ -659,6 +659,33 @@ It writes eight rows named `E2E-…` and refuses to run unless
 same reason `check:chat` refuses a non-empty table. Pass `--keep` to leave
 the rows for inspection.
 
+### The booking pages (2026-12-16)
+
+`/book/nashville` and `/book/murfreesboro` are the links hbcstaff.com texts to
+clients who have drifted off their plan. They do not book a time: Practice
+Better is the live schedule, and the front desk confirms each request. One
+component (`components/BookingForm.tsx`), one definition (`lib/booking.ts`);
+`/book/franklin` is one line in `BOOKING_CENTERS`.
+
+**Firm rule (Ben):** a new client can never book an intake, a brain map or a
+first appointment from these pages, now or later. "New to HBC" is a normal
+new lead and the front desk calls. Real self-booking, if it ever comes, is for
+returning clients only.
+
+The form posts to `/api/consultation` like the contact form: same spam guard,
+row, staff email and hbcstaff copy. The differences, all in the route:
+
+- a returning client's message opens with `REBOOKING REQUEST: …`, and hbcstaff
+  shows its form as "Booking page: returning client"; a new client's is an
+  unlabeled "Contact form" lead. Both show the page, `/book/<center>`;
+- the row keeps `source = form` (the column has a fixed list);
+- the staff email is never held (there is no page two);
+- the visitor gets no automatic email or text.
+
+GA gets `submit_lead_form` + `generate_lead` with `lead_source: booking_page`,
+without saying whether the visitor is a client. Meta gets nothing from `/book`
+(`META_BLOCKED_PATHS`, like `/review`): the link goes to current clients.
+
 ### The spam guard (2026-11-08)
 
 A flood started 2026-11-08 05:48 UTC: 48 fake leads in ~21 hours from 17
@@ -1600,6 +1627,9 @@ The list below is the one-time project setup.
 /contact                three-step form → POST /api/consultation (saves the
                         lead, sends the email) → PATCH /api/consultation/[id]
                         (optional context, same row) → the first-visit video
+/book                   pick a center to request your next visit
+/book/[slug]            nashville · murfreesboro — the booking request form →
+                        the same POST /api/consultation (lib/booking.ts)
 /start                  the ad + Instagram landing page (noindex): the same form
                         without its card, three chips; hook + utm on the row
 /review                 "How was your experience?" — a button per center to its
