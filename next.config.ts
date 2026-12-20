@@ -434,6 +434,17 @@ const nextConfig: NextConfig = {
         source,
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       })),
+      // /book/visit (a returning client's personal self-booking link from
+      // HBCStaff, 2026-12-19): never indexed, never cached by a CDN or a
+      // shared proxy, and no address sent on to any other site. The link's
+      // ?t= token is a credential (lib/self-booking.ts).
+      {
+        source: "/book/visit",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+        ],
+      },
     ];
   },
 
