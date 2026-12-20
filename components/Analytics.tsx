@@ -4,6 +4,7 @@ import Script from "next/script";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ANALYTICS_ENABLED, GA_ID, GOOGLE_ADS_ID, analyticsActive, contactLinkEvent, trackEvent } from "@/lib/analytics";
+import { takeVisitToken } from "@/lib/self-booking";
 import { sendTap, tapAllowedHost, tapIgnoredPath, tapPayload } from "@/lib/tap";
 
 /**
@@ -43,6 +44,11 @@ export default function Analytics() {
   // Re-read per route: an excluded path (ANALYTICS_EXCLUDED_PATHS) turns the
   // tag off while it is on screen and back on when the visitor leaves it.
   useEffect(() => {
+    // /book/visit arrives as /book/visit?t=<a client's personal token>. The
+    // token leaves the address bar here, before the tag is switched on, so
+    // the page address GA reads is /book/visit and nothing more
+    // (lib/self-booking.ts). A no-op on every other page.
+    takeVisitToken();
     setActive(analyticsActive());
   }, [pathname]);
 

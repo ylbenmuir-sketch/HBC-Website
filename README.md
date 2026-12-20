@@ -686,6 +686,32 @@ GA gets `submit_lead_form` + `generate_lead` with `lead_source: booking_page`,
 without saying whether the visitor is a client. Meta gets nothing from `/book`
 (`META_BLOCKED_PATHS`, like `/review`): the link goes to current clients.
 
+
+### Self-booking for returning clients: `/book/visit` (2026-12-19)
+
+A hidden page. HBCStaff texts a returning LENS client a personal 14-day link,
+`/book/visit?t=<token>`; the page asks HBCStaff's API
+(`https://hbc-api.fly.dev/api/self-booking`, overridable with the optional
+`NEXT_PUBLIC_HBC_API_URL`) for that client's open times and books the one
+they confirm. The browser calls the API directly: nothing is saved here, no
+route of ours is involved, no email or text is sent from this site.
+
+**Firm rule (Ben):** new clients can NEVER self-book online. `/book/visit` is
+strictly for returning LENS clients who received a personal link from
+HBCStaff. Without a token the page never calls the API; it shows both
+centers' phone numbers and a link to `/book`.
+
+- Logic and rules: `lib/self-booking.ts` (unit test beside it). Screens:
+  `components/SelfBooking.tsx`. Page: `app/book/visit/page.tsx`.
+- Hidden: `noindex, nofollow` by meta and by header, not in `lib/pages.ts`
+  (so not in the sitemap), linked from nowhere, not in `robots.txt`.
+- Meta gets nothing (`/book` is a blocked prefix). GA gets a page view for
+  `/book/visit` only: the token is lifted out of the address bar before the
+  tag is switched on (`takeVisitToken`, called from `components/Analytics.tsx`)
+  and kept for the tab so a reload still works.
+- The first request for the page still carries `?t=` to Vercel, as any link
+  does, so it is in Vercel's own request log. Nothing in this code logs it.
+
 ### The spam guard (2026-11-08)
 
 A flood started 2026-11-08 05:48 UTC: 48 fake leads in ~21 hours from 17
