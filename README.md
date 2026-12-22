@@ -1399,20 +1399,22 @@ Also replace when assets exist:
 
 ## Holiday touch (Dec 1 – Jan 6)
 
-A soft CSS snowfall in the homepage hero (`components/HolidaySnow.tsx`) and a
-thin string of lights under the header on the homepage
-(`components/HolidayLights.tsx`). Both read one date check,
+A thin string of lights under the header on the homepage
+(`components/HolidayLights.tsx`). It reads one date check,
 `isHolidaySeason()` in `lib/holiday.ts`: on from Dec 1 through Jan 6 on
 America/Chicago's calendar, every year, and off the rest of the year. The
 check runs in the visitor's browser (the homepage is prerendered), so the
-effects come and go with the date — no deploy on Jan 7.
+lights come and go with the date — no deploy on Jan 7.
 
-- **Turn both off early:** set `HOLIDAY_TOUCH_ENABLED = false` in
+The hero snowfall that shipped with it (`components/HolidaySnow.tsx`) was
+removed on 2026-12-22 (Ben).
+
+- **Turn the lights off early:** set `HOLIDAY_TOUCH_ENABLED = false` in
   `lib/holiday.ts` and deploy.
-- **Reduced motion:** no snow at all; the lights stay lit but do not twinkle.
-- Neither one changes content, copy, layout or buttons: both are absolutely
-  positioned, `pointer-events: none`, `aria-hidden`, and animate with
-  `transform`/`opacity` only. Test: `lib/holiday.test.mjs`.
+- **Reduced motion:** the lights stay lit but do not twinkle.
+- They change no content, copy, layout or buttons: absolutely positioned,
+  `pointer-events: none`, `aria-hidden`, animated with `opacity` only.
+  Test: `lib/holiday.test.mjs`.
 
 ## The Brain Map imagery
 

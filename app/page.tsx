@@ -24,7 +24,6 @@ import ConfirmTag from "@/components/ConfirmTag";
 import CheckIcon from "@/components/CheckIcon";
 import HeroConcernChips from "@/components/HeroConcernChips";
 import HeroBrainMapJump from "@/components/HeroBrainMapJump";
-import HolidaySnow from "@/components/HolidaySnow";
 import {
   locations,
   combinedReviewCount,
@@ -333,8 +332,6 @@ export default function HomePage() {
       {/* No breadcrumb on the homepage — it is the root of every trail. */}
       <PageSchema path="/" />
       <section className="hero wrap">
-        {/* Seasonal: a few flakes over the cream copy column, desktop only. */}
-        <HolidaySnow variant="cream" />
         <div className="hero-grid">
           <div className="rv hero-copy">
             {/* One H1 that Google and a screen reader read as one sentence
@@ -501,8 +498,6 @@ export default function HomePage() {
             {/* Phones only (globals.css ≤760px): the navy scrim the copy
                 sits on. `display: none` everywhere else. */}
             <span className="hero-scrim" aria-hidden="true" />
-            {/* Seasonal snowfall over the photo (Ben, 2026-12-01). */}
-            <HolidaySnow />
           </div>
         </div>
       </section>
