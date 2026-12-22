@@ -1,12 +1,12 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * The holiday touch — the hero snowfall and the header light string
- * (components/HolidaySnow.tsx, components/HolidayLights.tsx; Ben,
- * 2026-12-01) — shows from Dec 1 through Jan 6, America/Chicago, and at no
- * other time.
+ * The holiday touch — the header light string
+ * (components/HolidayLights.tsx; Ben, 2026-12-01) — shows from Dec 1
+ * through Jan 6, America/Chicago, and at no other time. The hero snowfall
+ * that shared this check was removed on 2026-12-22 (Ben).
  *
- * Set this to `false` to turn both off early, everywhere, with one deploy.
+ * Set this to `false` to turn it off early, everywhere, with one deploy.
  */
 export const HOLIDAY_TOUCH_ENABLED = true;
 
@@ -21,7 +21,7 @@ const chicagoMonthDay = new Intl.DateTimeFormat("en-US", {
 
 /**
  * True from Dec 1 00:00 through Jan 6 23:59:59 in America/Chicago, every
- * year, while `enabled` is on. The one date check both effects share.
+ * year, while `enabled` is on. The one date check for the holiday touch.
  */
 export function isHolidaySeason(
   now: Date,
@@ -44,7 +44,7 @@ const noSubscribe = () => () => {};
  * so a server-side check would freeze whatever the date was at the last
  * deploy; read on the client, the effects come and go with the calendar —
  * on Jan 7 they are gone without a deploy. The server snapshot (and so the
- * first, hydrating render) is always `false`; both effects are absolutely
+ * first, hydrating render) is always `false`; the lights are absolutely
  * positioned, so appearing a moment later moves nothing.
  */
 export function useHolidaySeason(): boolean {
